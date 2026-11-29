@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ماشین‌حساب کوین FC</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; background: #f4f6fa; margin: 0; padding: 24px; color: #222; }
+    .card { max-width: 480px; margin: auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    h1 { font-size: 20px; margin-top: 0; }
+    label { display: block; margin: 14px 0 6px; font-size: 14px; }
+    input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccd; border-radius: 8px; box-sizing: border-box; }
+    .result { margin-top: 20px; border-top: 1px solid #eee; padding-top: 16px; }
+    .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 15px; }
+    .muted { color: #777; font-size: 12px; margin-top: 12px; line-height: 1.7; }
+    .error { color: #b00020; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ماشین‌حساب کوین FC</h1>
+
+    <label for="coins">تعداد کوین</label>
+    <input id="coins" type="number" min="0" inputmode="numeric" placeholder="مثلاً 100000" />
+
+    <div class="result">
+      <div class="row"><span>تعداد بازیکن</span><strong id="players">—</strong></div>
+      <div class="row"><span>کوین خالص</span><strong id="net">—</strong></div>
+      <div class="row"><span>مبلغ نهایی (ریال)</span><strong id="rial">—</strong></div>
+    </div>
+
+    <div class="muted">
+      <div>قیمت هر ۱۰۰٬۰۰۰ کوین: <span id="coinPrice">—</span> دلار</div>
+      <div>نرخ دلار: <span id="usd">—</span> ریال</div>
+      <div>آخرین به‌روزرسانی: <span id="updated">—</span></div>
+      <div id="err" class="error"></div>
+    </div>
+  </div>
+
+  <script>
+    // قوانین بازی
+    const PLAYER_PRICE = 3400;
+    const TAX = 170;
+    const STORE_FEE = 700;
+    const NET_PER_PLAYER = PLAYER_PRICE - TAX - STORE_FEE; // 2530
+
+    let prices = null;
+
+    const fmt = n => Number(n).toLocaleString("fa-IR", { maximumFractionDigits: 0 });
+
+    function calc() {
+      const coins = Number(document.getElementById("coins").value);
+      if (!prices || !coins || coins <= 0) {
+        ["players", "net", "rial"].forEach(id => document.getElementById(id).textContent = "—");
+        return;
+      }
+      const players = Math.ceil(coins / NET_PER_PLAYER);
+      const net = players * NET_PER_PLAYER;
+      const rial = (net / 100000) * prices.coinPricePer100kUSD * prices.usdRial;
+
+      document.getElementById("players").textContent = fmt(players);
+      document.getElementById("net").textContent = fmt(net);
+      document.getElementById("rial").textContent = fmt(Math.round(rial));
+    }
+
+    async function loadPrices() {
+      try {
+        const res = await fetch("data/prices.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        prices = await res.json();
+        document.getElementById("coinPrice").textContent = prices.coinPricePer100kUSD;
+        document.getElementById("usd").textContent = fmt(prices.usdRial);
+        document.getElementById("updated").textContent =
+          new Date(prices.updatedAt).toLocaleString("fa-IR");
+        calc();
+      } catch (e) {
+        document.getElementById("err").textContent = "خطا در خواندن قیمت‌ها: " + e.message;
+      }
+    }
+
+    document.getElementById("coins").addEventListener("input", calc);
+    loadPrices();
+  </script>
+</body>
+</html>
