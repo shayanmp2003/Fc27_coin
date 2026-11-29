@@ -1,0 +1,9 @@
+{
+  "updatedAt": "2026-11-29T00:00:00.000Z",
+  "usdRial": 0,
+  "coinPricePer100kUSD": 0,
+  "sources": {
+    "dollar": "https://www.tgju.org/profile/price_dollar_rl",
+    "coins": "https://www.mydgn.com/fa/auctions"
+  }
+}
